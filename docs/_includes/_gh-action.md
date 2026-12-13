@@ -1,4 +1,4 @@
-
+<!-- markdownlint-disable MD041 -->
 ## GitHub Action
 
 For GitHub Actions workflows, use [xget-action](https://github.com/camalot/xget-action)
