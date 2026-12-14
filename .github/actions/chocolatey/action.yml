@@ -8,7 +8,7 @@ inputs:
     required: false
     default: '${{ github.token }}'
   version:
-    description: 'The plain (no "v" prefix) version of the Chocolatey package to push, e.g. 2.0.2'
+    description: 'The plain (no "v" prefix) version of the Chocolatey package to push, e.g. 0.4.3'
     required: true
   dry-run:
     description: 'Whether to perform a dry run without actually committing/pushing the package'
@@ -18,6 +18,14 @@ inputs:
     description: 'API key for push.chocolatey.org. When set (and not a dry run), the nupkg is also published to Chocolatey.org'
     required: false
     default: ''
+  bot-name:
+    description: 'git commit author name to use when pushing to the tap repo'
+    required: false
+    default: 'github-actions[bot]'
+  bot-email:
+    description: 'git commit author email to use when pushing to the tap repo'
+    required: false
+    default: '41898282+github-actions[bot]@users.noreply.github.com'
 
 runs:
   using: "composite"
@@ -29,15 +37,20 @@ runs:
         set -euo pipefail
         mkdir -p "$OUT_DIR"
         choco pack "$NUSPEC_PATH" --version "$VERSION" --outputdirectory "$OUT_DIR"
-        nupkg_file="$OUT_DIR/xget.$VERSION.nupkg"
+        nupkg_file="$OUT_DIR/ironstate.$VERSION.nupkg"
         if [ ! -f "$nupkg_file" ]; then
           echo "Expected nupkg not found at $nupkg_file" >&2
           exit 1
         fi
-        echo "nupkg_file=$(realpath "$nupkg_file")" >> "$GITHUB_OUTPUT"
+        nupkg_abs="$(realpath "$nupkg_file")"
+        # Git Bash on Windows yields /d/a/... which PowerShell can't open; use C:/... form
+        if command -v cygpath >/dev/null 2>&1; then
+          nupkg_abs="$(cygpath -m "$nupkg_abs")"
+        fi
+        echo "nupkg_file=$nupkg_abs" >> "$GITHUB_OUTPUT"
       env:
         VERSION: ${{ inputs.version }}
-        NUSPEC_PATH: .packages/chocolatey/xget.nuspec
+        NUSPEC_PATH: .packages/chocolatey/ironstate.nuspec
         OUT_DIR: dist/chocolatey
 
     - uses: actions/checkout@v7
@@ -49,34 +62,44 @@ runs:
 
     - name: Define target path in remote
       id: remote_path
-      shell: bash
+      # pwsh: Git Bash on windows runners has no unzip, and a nupkg is just a zip
+      shell: pwsh
       run: |
-        set -euo pipefail
-        owner="${REPOSITORY_OWNER,,}"
-        owner_first_char=$(echo "$owner" | cut -c1)
+        $ErrorActionPreference = 'Stop'
+        $owner = $env:REPOSITORY_OWNER.ToLowerInvariant()
+        $ownerFirstChar = $owner.Substring(0, 1)
 
         # the .nuspec is the package manifest, embedded at the root of the nupkg zip
-        nuspec_name=$(unzip -Z1 "$NUPKG_FILE" '*.nuspec')
-        package_name=$(unzip -p "$NUPKG_FILE" "$nuspec_name" | grep -oP '(?<=<id>).*?(?=</id>)')
-        if [ -z "$package_name" ]; then
-          echo "Could not determine package id from $nuspec_name" >&2
-          exit 1
-        fi
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($env:NUPKG_FILE)
+        try {
+          $entry = $zip.Entries | Where-Object { $_.FullName -eq $_.Name -and $_.Name -like '*.nuspec' } | Select-Object -First 1
+          if (-not $entry) { throw "No .nuspec found at the root of $($env:NUPKG_FILE)" }
+          $nuspecName = $entry.Name
 
-        # remote path is like winget: chocolatey/<owner-first-char>/<owner>/<package-name>/<version>
-        # relative to the scoop/ checkout, so it can be reused with `working-directory: scoop`
-        base_relative_path="chocolatey/$owner_first_char/$owner/$package_name/$VERSION"
-        nupkg_relative_path="$base_relative_path/$(basename "$NUPKG_FILE")"
-        nuspec_relative_path="$base_relative_path/$nuspec_name"
+          $reader = [System.IO.StreamReader]::new($entry.Open())
+          try { [xml]$nuspec = $reader.ReadToEnd() } finally { $reader.Dispose() }
+          $packageName = $nuspec.package.metadata.id
+          if ([string]::IsNullOrWhiteSpace($packageName)) {
+            throw "Could not determine package id from $nuspecName"
+          }
 
-        mkdir -p "scoop/$base_relative_path"
-        cp "$NUPKG_FILE" "scoop/$nupkg_relative_path"
-        unzip -o -j "$NUPKG_FILE" "$nuspec_name" -d "scoop/$base_relative_path"
+          # remote path is like winget: chocolatey/<owner-first-char>/<owner>/<package-name>/<version>
+          # relative to the scoop/ checkout, so it can be reused with `working-directory: scoop`
+          $baseRelativePath = "chocolatey/$ownerFirstChar/$owner/$packageName/$env:VERSION"
+          $nupkgRelativePath = "$baseRelativePath/$(Split-Path -Leaf $env:NUPKG_FILE)"
+          $nuspecRelativePath = "$baseRelativePath/$nuspecName"
 
-        {
-          echo "nupkg_relative_path=$nupkg_relative_path"
-          echo "nuspec_relative_path=$nuspec_relative_path"
-        } >> "$GITHUB_OUTPUT"
+          $targetDir = Join-Path 'scoop' $baseRelativePath
+          New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+          Copy-Item -LiteralPath $env:NUPKG_FILE -Destination (Join-Path 'scoop' $nupkgRelativePath) -Force
+          [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path 'scoop' $nuspecRelativePath), $true)
+        } finally {
+          $zip.Dispose()
+        }
+
+        "nupkg_relative_path=$nupkgRelativePath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        "nuspec_relative_path=$nuspecRelativePath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       env:
         REPOSITORY_OWNER: ${{ github.repository_owner }}
         REPOSITORY: ${{ github.repository }}
@@ -90,13 +113,15 @@ runs:
       run: |
         set -euo pipefail
         gh auth setup-git
-        git config user.name "xget-bot[bot]"
-        git config user.email "325102936+xget-bot[bot]@users.noreply.github.com"
+        git config user.name "$BOT_NAME"
+        git config user.email "$BOT_EMAIL"
         git add "$NUPKG_RELATIVE_PATH" "$NUSPEC_RELATIVE_PATH"
         git commit -m "chore(chocolatey): $OWNER/$REPOSITORY@${VERSION}"
         git push origin HEAD
       env:
         GH_TOKEN: ${{ inputs.token }}
+        BOT_NAME: ${{ inputs.bot-name }}
+        BOT_EMAIL: ${{ inputs.bot-email }}
         OWNER: ${{ github.repository_owner }}
         REPOSITORY: ${{ github.repository }}
         NUSPEC_RELATIVE_PATH: ${{ steps.remote_path.outputs.nuspec_relative_path }}
