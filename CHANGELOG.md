@@ -1,4 +1,63 @@
 
+## [v2.8.2](https://github.com/camalot/xget/releases/tag/v2.8.2) - 2026-12-14
+
+### 🐛 BUG FIXES
+
+#### _GENERAL_
+
+- Pin ubuntu 24.04 until upstream fixed for alpine -[@camalot](https://github.com/camalot)
+
+
+### 💼 OTHER
+
+#### _GENERAL_
+
+- Merge branch 'main' of github.com:camalot/xget -[@camalot](https://github.com/camalot)
+
+- Main' of github.com:camalot/xget: -[@camalot](https://github.com/camalot)
+
+
+### 📚 DOCUMENTATION
+
+#### _GENERAL_
+
+- docs: update changelog for v2.8.1 -[@camalot](https://github.com/camalot)
+
+
+### ⚙️ MISCELLANEOUS TASKS
+
+
+#### _LINT_
+- Minor lint fix -[@camalot](https://github.com/camalot)
+
+#### _GENERAL_
+
+
+## GitHub
+
+### 💛 Contributors
+
+
+- [@camalot](https://github.com/camalot)
+## 📈 Commit Statistics
+
+
+- `5` commits contributed to the release.
+- `32` days have passed between the first and last commit.
+- `2` commits parsed as conventional.
+- `0` linked issues detected in commits.
+- `33` days  have passed between releases.
+
+
+![Statistics](https://quickchart.io/chart?c={type:'bar',data:{labels:['Commits','Contributors','Days%20Between%20Commits','Conventional%20Commits','Referenced%20Links','Days%20Since%20Last%20Release'],datasets:[{label:'Release',data:[5,1,32,2,0,33]}]}})
+
+
+
+---
+
+
+**Full Changelog**: https://github.com/camalot/xget/compare/v2.8.1...v2.8.2
+
 ## [v2.8.1](https://github.com/camalot/xget/releases/tag/v2.8.1) - 2026-11-11
 
 ### 🐛 BUG FIXES
