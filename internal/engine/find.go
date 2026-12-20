@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/camalot/xget/internal/config"
+	"github.com/camalot/xget/internal/lib/constants"
 )
 
 // A Finder returns a list of URLs making up a project's assets.
@@ -87,6 +88,19 @@ var ErrNoUpgrade = errors.New("requested release is not more recent than current
 func ListReleases(repo string, includePrereleases bool) ([]Release, error) {
 	source, _ := config.Default().ResolveSource("github")
 	return listGithubReleases(repo, includePrereleases, source)
+}
+
+// ListSourceReleases lists up to 10 recent releases for repo using the
+// provider (GitHub, GitLab, or Gitea/Forgejo) of source.
+func ListSourceReleases(repo string, includePrereleases bool, source config.Source) ([]Release, error) {
+	switch source.Type {
+	case constants.ProviderGitlab:
+		return listGitlabReleases(repo, source)
+	case constants.ProviderGitea:
+		return listGiteaReleases(repo, includePrereleases, source)
+	default:
+		return listGithubReleases(repo, includePrereleases, source)
+	}
 }
 
 func listGithubReleases(repo string, includePrereleases bool, source config.Source) ([]Release, error) {

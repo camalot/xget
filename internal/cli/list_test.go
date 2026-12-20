@@ -50,7 +50,7 @@ func TestListTargetPrintsReleaseSummariesAndPassesPrereleaseFlag(t *testing.T) {
 	original := listReleases
 	t.Cleanup(func() { listReleases = original })
 	includePrereleases := false
-	listReleases = func(target string, include bool) ([]engine.Release, error) {
+	listReleases = func(target string, include bool, _ config.Source) ([]engine.Release, error) {
 		if target != "eza-community/eza" {
 			t.Errorf("target = %q", target)
 		}
@@ -260,5 +260,30 @@ func TestListConfiguredPrintsSortedRepositories(t *testing.T) {
 	got := runListConfigured(t, cfg)
 	if got != "a/b\nzyedidia/micro\n" {
 		t.Fatalf("output = %q", got)
+	}
+}
+
+func TestListTargetUsesProviderShorthandAndFlag(t *testing.T) {
+	original := listReleases
+	t.Cleanup(func() { listReleases = original })
+	var gotRepo string
+	var gotSource config.Source
+	listReleases = func(target string, _ bool, source config.Source) ([]engine.Release, error) {
+		gotRepo, gotSource = target, source
+		return nil, nil
+	}
+	path := filepath.Join(t.TempDir(), ".xget.yml")
+	if _, err := runSources(t, "", "add", "--config", path, "--name", "bit13", "--type", "gitea", "--host", "git.bit13.com"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XGET_CONFIG", path)
+	for _, args := range [][]string{{"list", "bit13:camalot/workflow-test"}, {"list", "camalot/workflow-test", "--provider", "bit13"}} {
+		gotRepo, gotSource = "", config.Source{}
+		if _, err := runCLI(t, args...); err != nil {
+			t.Fatal(err)
+		}
+		if gotRepo != "camalot/workflow-test" || gotSource.Type != "gitea" || gotSource.APIURL != "https://git.bit13.com/api/v1" {
+			t.Fatalf("%v: repo = %q source = %#v", args, gotRepo, gotSource)
+		}
 	}
 }

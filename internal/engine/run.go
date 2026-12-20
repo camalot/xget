@@ -207,7 +207,7 @@ func getFinder(project string, opts *options.Flags) (finder Finder, tool string,
 
 	repo := project
 	parts := strings.Split(repo, "/")
-	if len(parts) < 2 || (source.Type == constants.ProviderGithub && len(parts) != 2) {
+	if len(parts) < 2 || ((source.Type == constants.ProviderGithub || source.Type == constants.ProviderGitea) && len(parts) != 2) {
 		return nil, "", fmt.Errorf("invalid %s repository %q", source.Type, repo)
 	}
 	for _, part := range parts {
@@ -222,9 +222,12 @@ func getFinder(project string, opts *options.Flags) (finder Finder, tool string,
 		if opts.Tag != "" {
 			tag = opts.Tag
 		}
-		if source.Type == constants.ProviderGitlab {
+		switch source.Type {
+		case constants.ProviderGitlab:
 			finder = &GitlabSourceFinder{Repo: repo, Tag: tag, Tool: tool, Source: source}
-		} else {
+		case constants.ProviderGitea:
+			finder = &GiteaSourceFinder{Repo: repo, Tag: tag, Tool: tool, Source: source}
+		default:
 			finder = &GithubSourceFinder{Repo: repo, Tag: tag, Tool: tool, Source: source}
 		}
 		return finder, tool, nil
@@ -244,9 +247,12 @@ func getFinder(project string, opts *options.Flags) (finder Finder, tool string,
 		mint = bintime(last, opts.Output)
 	}
 
-	if source.Type == constants.ProviderGitlab {
+	switch source.Type {
+	case constants.ProviderGitlab:
 		finder = &GitlabAssetFinder{Repo: repo, Tag: opts.Tag, Prerelease: opts.Prerelease, MinTime: mint, Source: source}
-	} else {
+	case constants.ProviderGitea:
+		finder = &GiteaAssetFinder{Repo: repo, Tag: opts.Tag, Prerelease: opts.Prerelease, MinTime: mint, Source: source}
+	default:
 		finder = &GithubAssetFinder{
 			Repo:       repo,
 			Tag:        tag,
@@ -597,6 +603,10 @@ func finderVersion(finder Finder, opts options.Flags) string {
 		return f.Tag
 	case *GitlabAssetFinder:
 		return f.ReleaseTag
+	case *GiteaAssetFinder:
+		return f.ReleaseTag
+	case *GiteaSourceFinder:
+		return f.Tag
 	case *GitlabSourceFinder:
 		return f.Tag
 	default:
@@ -612,6 +622,10 @@ func packageName(target string, finder Finder) string {
 		return f.Repo
 	case *GitlabAssetFinder:
 		return f.Repo
+	case *GiteaAssetFinder:
+		return f.Repo
+	case *GiteaSourceFinder:
+		return f.Repo
 	case *GitlabSourceFinder:
 		return f.Repo
 	default:
@@ -626,6 +640,10 @@ func packageSource(finder Finder, fallback string) string {
 	case *GithubSourceFinder:
 		return f.Source.Name
 	case *GitlabAssetFinder:
+		return f.Source.Name
+	case *GiteaAssetFinder:
+		return f.Source.Name
+	case *GiteaSourceFinder:
 		return f.Source.Name
 	case *GitlabSourceFinder:
 		return f.Source.Name

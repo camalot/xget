@@ -175,7 +175,7 @@ func selfCheckMode(cmd *cobra.Command) (run, force bool) {
 	switch cmd.Name() {
 	case "upgrade":
 		return true, true
-	case "list":
+	case cmdList:
 		listInstalled, _ := cmd.Flags().GetBool("installed")
 		if listInstalled {
 			check, _ := cmd.Flags().GetBool("check")
