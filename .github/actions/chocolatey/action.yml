@@ -50,7 +50,7 @@ runs:
         echo "nupkg_file=$nupkg_abs" >> "$GITHUB_OUTPUT"
       env:
         VERSION: ${{ inputs.version }}
-        NUSPEC_PATH: .packages/chocolatey/ironstate.nuspec
+        NUSPEC_PATH: .packages/chocolatey/xget.nuspec
         OUT_DIR: dist/chocolatey
 
     - uses: actions/checkout@v7
