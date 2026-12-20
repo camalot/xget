@@ -18,6 +18,7 @@ const (
 
 	ProviderGithub = "github"
 	ProviderGitlab = "gitlab"
+	ProviderGitea  = "gitea"
 	ProviderURL    = "url"
 
 	SchemeHTTPS = "https"

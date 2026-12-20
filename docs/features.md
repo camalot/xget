@@ -28,13 +28,15 @@ configuration files keep working, so switching is usually a matter of replacing
 
 ### Release sources
 
-- GitHub and GitLab releases, direct URLs, and local archives.
+- GitHub, GitLab, and Gitea/Forgejo releases, direct URLs, and local archives.
 - Linux release archives and Debian, RPM, Alpine, and Arch Linux ARM packages
   support ARMv7 alongside x86-64 and ARM64. ARMv6 releases are not available yet.
 - Named [source profiles](configuration) for self-hosted or alternate hosts, with
   per-profile `host`, `api_url`, `token_env`, and `token` settings.
 - `PROFILE:owner/repo` shorthand, for example `xget install gitlab:gitlab-org/cli`.
 - Nested GitLab namespaces (`group/subgroup/project`).
+- Self-hosted Gitea and Forgejo servers via a `gitea` source profile, for example `xget install bit13:camalot/workflow-test`.
+- [`xget sources`](usage/commands/sources) to list, add, update, remove, and validate source profiles.
 
 ### Installed package management
 
@@ -102,6 +104,7 @@ configuration files keep working, so switching is usually a matter of replacing
 | --- | :---: | :---: |
 | GitHub releases | ✅ | ✅ |
 | GitLab releases | ✅ | ❌ |
+| Gitea / Forgejo releases | ✅ | ❌ |
 | Named source profiles / self-hosted hosts | ✅ | ❌ |
 | Direct URL and local file targets | ✅ | ✅ |
 | Installed package tracking | ✅ | ❌ |

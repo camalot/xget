@@ -172,3 +172,33 @@ func TestWarnStoredTokensSkipsFileReferencesAndHonorsGlobalSuppression(t *testin
 		t.Fatalf("global suppression did not disable warnings: %q", output.String())
 	}
 }
+
+func TestGiteaSourceProfiles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".xget.toml")
+	content := "[sources.bit13]\ntype = \"gitea\"\nhost = \"git.bit13.com\"\n\n[sources.fj]\ntype = \"forgejo\"\napi_url = \"https://codeberg.example/api/v1/\"\n"
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadQuiet(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bit13 := cfg.Sources["bit13"]
+	if bit13.Type != "gitea" || bit13.APIURL != "https://git.bit13.com/api/v1" || len(bit13.TokenEnv) != 0 {
+		t.Fatalf("unexpected profile: %#v", bit13)
+	}
+	fj := cfg.Sources["fj"]
+	if fj.Type != "gitea" || fj.APIURL != "https://codeberg.example/api/v1" || fj.Host != "codeberg.example" {
+		t.Fatalf("unexpected forgejo profile: %#v", fj)
+	}
+}
+
+func TestGiteaSourceRequiresHost(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".xget.toml")
+	if err := os.WriteFile(path, []byte("[sources.x]\ntype = \"gitea\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadQuiet(path); err == nil || !strings.Contains(err.Error(), "requires host") {
+		t.Fatalf("err = %v", err)
+	}
+}

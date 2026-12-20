@@ -16,15 +16,19 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// cmdList is the name of the "list" subcommands.
+const cmdList = "list"
+
 type listFlags struct {
 	installed  bool
 	check      bool
 	prerelease bool
 	noColor    bool
 	config     string
+	provider   string
 }
 
-var listReleases = engine.ListReleases
+var listReleases = engine.ListSourceReleases
 
 func newListCommand() *cobra.Command {
 	f := &listFlags{}
@@ -49,15 +53,15 @@ func newListCommand() *cobra.Command {
 				return listConfigured(cmd, cfg)
 			}
 
-			target := args[0]
-			opts, err := optionsForTarget(cfg, cmd, &rootFlags{}, target)
+			target, inlineProvider, _ := splitTargetProvider(args[0])
+			opts, err := optionsForTargetProvider(cfg, cmd, &rootFlags{provider: f.provider}, target, inlineProvider)
 			if err != nil {
 				return err
 			}
 			if f.prerelease {
 				opts.Prerelease = true
 			}
-			releases, err := listReleases(target, opts.Prerelease)
+			releases, err := listReleases(target, opts.Prerelease, opts.SourceConfig)
 			if err != nil {
 				return err
 			}
@@ -68,6 +72,7 @@ func newListCommand() *cobra.Command {
 	cmd.Flags().BoolVar(&f.installed, "installed", false, "show installed package metadata")
 	cmd.Flags().BoolVar(&f.check, "check", false, "check installed packages for updates")
 	cmd.Flags().BoolVar(&f.prerelease, "pre-release", false, "include pre-releases")
+	cmd.Flags().StringVar(&f.provider, "provider", "", "release source profile to use (default github)")
 	cmd.Flags().BoolVar(&f.noColor, "no-color", false, "disable colored output")
 	cmd.Flags().StringVarP(&f.config, "config", "c", "", "path to the config file to use")
 	return cmd

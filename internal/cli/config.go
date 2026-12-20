@@ -174,7 +174,7 @@ func newConfigPopCommand(f *configFlags) *cobra.Command {
 
 func newConfigListCommand(f *configFlags) *cobra.Command {
 	return &cobra.Command{
-		Use:   "list",
+		Use:   cmdList,
 		Short: "Print every configured value",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

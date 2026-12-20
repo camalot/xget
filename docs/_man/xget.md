@@ -7,7 +7,7 @@ header: xget Manual
 <!-- markdownlint-disable MD022 MD025 -->
 
 # NAME
-  xget - easily install prebuilt binaries from GitHub or GitLab
+  xget - easily install prebuilt binaries from GitHub, GitLab, or Gitea/Forgejo
 
 # SYNOPSIS
 
@@ -91,11 +91,15 @@ header: xget Manual
 # COMMANDS
   `xget install TARGET`
 
-:    Download and install a pre-built binary from GitHub or GitLab releases. This is equivalent to the backwards-compatible `xget TARGET` form and accepts the same options.
+:    Download and install a pre-built binary from GitHub, GitLab, or Gitea/Forgejo releases. This is equivalent to the backwards-compatible `xget TARGET` form and accepts the same options.
 
   `xget uninstall PACKAGE`, `xget remove PACKAGE`
 
 :    Remove a tracked package's extracted files and its installed metadata record. When the package is tracked in more than one install location, the tracked locations are listed and one must be selected with `--from`, or all of them removed with `-a`/`--all`. When no installed package matches, remove the target basename from `$XGET_BIN`, the current directory, or the directory selected with `--from`. `xget TARGET --remove` is retained as a backwards-compatible equivalent.
+
+  `xget sources list`, `xget sources add [NAME]`, `xget sources update NAME`, `xget sources remove NAME`, `xget sources validate [NAME...]`
+
+:    Manage source profiles in the config file. `add` and `update` accept `--name`, `--type` (`github`, `gitlab`, or `gitea`; `forgejo` is an alias), `--host`, `--api-url`, `--token` (a value of `@/path/to/file` reads it from a file) and `--token-env` (repeatable); `add` also accepts `--force`. `add` prompts for missing values when interactive. `validate` requests each profile's API endpoint and exits non-zero if any cannot be reached. Example: `xget sources add --name bit13 --type gitea --host git.bit13.com --token '@~/.config/xget/.bit13'`, then `xget install bit13:camalot/workflow-test`.
 
   `xget rate`
 
@@ -139,7 +143,7 @@ header: xget Manual
 
   `--provider=`
 
-:    Select a release source profile. Built-in profiles are `github` (the default) and `gitlab`. Named profiles are configured under `sources`.
+:    Select a release source profile. Built-in profiles are `github` (the default) and `gitlab`; Gitea and Forgejo servers need a `gitea` profile. Named profiles are configured under `sources`.
 
   A profile can also be selected with the **`PROFILE:repository`** shorthand.
   For example, **`xget install gitlab:gitlab-org/cli`** is equivalent to
@@ -461,7 +465,7 @@ header: xget Manual
 
   `type`
 
-:    Provider implementation, either `github` or `gitlab`.
+:    Provider implementation: `github`, `gitlab`, or `gitea` (also used for Forgejo; `host` or `api_url` is required). Gitea profiles have no default token variables; set `token` or `token_env` per profile.
 
   `host`, `api_url`
 

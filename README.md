@@ -18,7 +18,7 @@
 <!-- markdownlint-enable MD033 -->
 
 **xget** is the best way to easily get pre-built binaries for your favorite
-tools. It downloads and extracts pre-built binaries from releases on GitHub or GitLab. To
+tools. It downloads and extracts pre-built binaries from releases on GitHub, GitLab, or Gitea/Forgejo. To
 use it, provide a repository and xget will search through the assets from the
 latest release in an attempt to find a suitable prebuilt binary for your
 system. If one is found, the asset will be downloaded and xget will extract the

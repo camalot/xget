@@ -122,9 +122,12 @@ func setSourceAuthHeader(req *http.Request, source config.Source) *http.Request 
 			fmt.Fprintf(os.Stderr, "warning: not using %s token while SSL verification is disabled\n", source.Type)
 			return req
 		}
-		if source.Type == constants.ProviderGitlab {
+		switch source.Type {
+		case constants.ProviderGitlab:
 			req.Header.Set("PRIVATE-TOKEN", token)
-		} else {
+		case constants.ProviderGitea:
+			req.Header.Set("Authorization", "token "+token)
+		default:
 			req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
 		}
 	}

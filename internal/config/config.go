@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -113,8 +114,33 @@ func defaultSource(name, sourceType string) Source {
 		source.Host = "gitlab.com"
 		source.APIURL = "https://gitlab.com/api/v4"
 		source.TokenEnv = []string{"XGET_GITLAB_TOKEN", "GITLAB_TOKEN"}
+	case constants.ProviderGitea:
+		// No default host or token variables: Gitea/Forgejo instances are always
+		// self-hosted, and a token for one instance is not valid for another.
+		// Tokens must be configured per profile (token or token_env).
 	}
 	return source
+}
+
+// IsValidSourceType reports whether t names a supported provider type.
+func IsValidSourceType(t string) bool {
+	switch strings.ToLower(t) {
+	case constants.ProviderGithub, constants.ProviderGitlab, constants.ProviderGitea:
+		return true
+	}
+	return false
+}
+
+// DefaultAPIURL returns the conventional API base URL for a provider type on host.
+func DefaultAPIURL(sourceType, host string) string {
+	switch sourceType {
+	case constants.ProviderGithub:
+		return "https://" + host + "/api/v3"
+	case constants.ProviderGitea:
+		return "https://" + host + "/api/v1"
+	default:
+		return "https://" + host + "/api/v4"
+	}
 }
 
 func normalizeSource(name string, configured Source) (Source, error) {
@@ -122,19 +148,21 @@ func normalizeSource(name string, configured Source) (Source, error) {
 	if sourceType == "" && (strings.EqualFold(name, "github") || strings.EqualFold(name, "gitlab")) {
 		sourceType = strings.ToLower(name)
 	}
-	if sourceType != constants.ProviderGithub && sourceType != constants.ProviderGitlab {
-		return Source{}, fmt.Errorf("source %q has unsupported type %q (expected github or gitlab)", name, configured.Type)
+	if sourceType == "forgejo" {
+		sourceType = constants.ProviderGitea
+	}
+	if !IsValidSourceType(sourceType) {
+		return Source{}, fmt.Errorf("source %q has unsupported type %q (expected github, gitlab, or gitea)", name, configured.Type)
+	}
+	if sourceType == constants.ProviderGitea && configured.Host == "" && configured.APIURL == "" {
+		return Source{}, fmt.Errorf("source %q of type gitea requires host or api_url", name)
 	}
 
 	resolved := defaultSource(name, sourceType)
 	if configured.Host != "" {
 		resolved.Host = configured.Host
 		if configured.APIURL == "" {
-			if sourceType == constants.ProviderGithub {
-				resolved.APIURL = "https://" + configured.Host + "/api/v3"
-			} else {
-				resolved.APIURL = "https://" + configured.Host + "/api/v4"
-			}
+			resolved.APIURL = DefaultAPIURL(sourceType, configured.Host)
 		}
 	}
 	if configured.APIURL != "" {
@@ -142,6 +170,11 @@ func normalizeSource(name string, configured Source) (Source, error) {
 	}
 	if configured.TokenEnv != nil {
 		resolved.TokenEnv = configured.TokenEnv
+	}
+	if sourceType == constants.ProviderGitea && configured.Host == "" && resolved.Host == "" {
+		if parsed, err := url.Parse(resolved.APIURL); err == nil {
+			resolved.Host = parsed.Host
+		}
 	}
 	resolved.Token = configured.Token
 	resolved.DisableTokenWarning = configured.DisableTokenWarning
