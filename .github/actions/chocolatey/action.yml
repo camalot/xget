@@ -37,7 +37,13 @@ runs:
         set -euo pipefail
         mkdir -p "$OUT_DIR"
         choco pack "$NUSPEC_PATH" --version "$VERSION" --outputdirectory "$OUT_DIR"
-        nupkg_file="$OUT_DIR/ironstate.$VERSION.nupkg"
+        # choco names the output <id>.<version>.nupkg, where <id> comes from the nuspec
+        package_id="$(sed -n 's:.*<id>\(.*\)</id>.*:\1:p' "$NUSPEC_PATH" | head -n 1 | tr -d '\r')"
+        if [ -z "$package_id" ]; then
+          echo "Could not read <id> from $NUSPEC_PATH" >&2
+          exit 1
+        fi
+        nupkg_file="$OUT_DIR/$package_id.$VERSION.nupkg"
         if [ ! -f "$nupkg_file" ]; then
           echo "Expected nupkg not found at $nupkg_file" >&2
           exit 1
