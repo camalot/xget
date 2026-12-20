@@ -8,7 +8,7 @@ grand_parent: 🧭 Usage
 
 # Install command
 
-Download and install a pre-built binary from a GitHub or GitLab release, a
+Download and install a pre-built binary from a GitHub, GitLab, or Gitea/Forgejo release, a
 direct URL, or a local archive. A repository target can include a release tag
 as `owner/repo@TAG`; alternatively, use `--tag`.
 

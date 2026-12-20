@@ -23,6 +23,7 @@ completions.
 | [`xget list`](list) | List available or installed packages. |
 | [`xget rate`](rate) | Show GitHub API rate-limit information. |
 | [`xget self-update`](self-update) | Update xget itself. |
+| [`xget sources`](sources) | List, add, update, remove, and validate release source profiles. |
 | [`xget uninstall`](uninstall) | Remove an installed package. |
 | [`xget upgrade`](upgrade) | List and apply available package upgrades. |
 

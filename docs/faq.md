@@ -43,7 +43,7 @@ has a sha256 checksum associated with the asset, xget will automatically verify 
 
 No. xget supports:
 
-- GitHub or GitLab repositories, including nested GitLab namespaces such as `group/subgroup/project`,
+- GitHub, GitLab, or self-hosted Gitea/Forgejo repositories (via a [source profile](configuration)), including nested GitLab namespaces such as `group/subgroup/project`,
 - direct URLs to archive files or executables, and
 - local files that should be extracted in-place.
 

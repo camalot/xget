@@ -12,7 +12,14 @@ import (
 
 	"github.com/camalot/xget/internal/config"
 	"github.com/camalot/xget/internal/engine"
+	"github.com/camalot/xget/internal/options"
+	"github.com/spf13/cobra"
 )
+
+// optionsForTarget resolves options for a target without an inline provider prefix.
+func optionsForTarget(cfg *config.Config, cmd *cobra.Command, f *rootFlags, target string) (options.Flags, error) {
+	return optionsForTargetProvider(cfg, cmd, f, target, "")
+}
 
 func TestSplitTargetTag(t *testing.T) {
 	tests := []struct {

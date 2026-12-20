@@ -618,3 +618,40 @@ func (d *Document) Entries() []Entry {
 	}
 	return entries
 }
+
+// SourceNames returns the names of the source profiles defined in the document, sorted.
+func (d *Document) SourceNames() []string {
+	sources, ok := d.mapSection("sources")
+	if !ok {
+		return nil
+	}
+	names := make([]string, 0, len(sources))
+	for name := range sources {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// HasSource reports whether the document defines the named source profile.
+func (d *Document) HasSource(name string) bool {
+	_, ok := d.section(SourceSectionPrefix + name)
+	return ok
+}
+
+// RemoveSource deletes a source profile, returning false if it was not defined.
+// An empty "sources" table is removed as well.
+func (d *Document) RemoveSource(name string) bool {
+	sources, ok := d.mapSection("sources")
+	if !ok {
+		return false
+	}
+	if _, exists := sources[name]; !exists {
+		return false
+	}
+	delete(sources, name)
+	if len(sources) == 0 {
+		delete(d.Data, "sources")
+	}
+	return true
+}

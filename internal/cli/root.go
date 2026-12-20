@@ -140,7 +140,7 @@ func newRootCommand() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:           "xget [TARGET]",
-		Short:         "Download pre-built binaries from GitHub or GitLab releases",
+		Short:         "Download pre-built binaries from GitHub, GitLab, or Gitea/Forgejo releases",
 		Version:       versionString(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -162,7 +162,7 @@ func newRootCommand() *cobra.Command {
 	addInstallFlags(cmd, f)
 
 	cmd.InitDefaultCompletionCmd("completion")
-	cmd.AddCommand(newVersionCommand(), newListCommand(), newConfigCommand(), newUpgradeCommand(), newSelfUpdateCommand(), newInstallCommand(f), newUninstallCommand(f), newRateCommand(f))
+	cmd.AddCommand(newVersionCommand(), newListCommand(), newConfigCommand(), newUpgradeCommand(), newSelfUpdateCommand(), newInstallCommand(f), newUninstallCommand(f), newRateCommand(f), newSourcesCommand())
 
 	return cmd
 }
@@ -184,7 +184,7 @@ func newRateCommand(f *rootFlags) *cobra.Command {
 func newInstallCommand(f *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:           "install TARGET",
-		Short:         "Download and install a pre-built binary from GitHub or GitLab releases",
+		Short:         "Download and install a pre-built binary from GitHub, GitLab, or Gitea/Forgejo releases",
 		Args:          cobra.ExactArgs(1),
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -402,10 +402,6 @@ func mergeConfigArray(values, inherited []string, clobber bool) []string {
 		}
 	}
 	return merged
-}
-
-func optionsForTarget(cfg *config.Config, cmd *cobra.Command, f *rootFlags, target string) (options.Flags, error) {
-	return optionsForTargetProvider(cfg, cmd, f, target, "")
 }
 
 //nolint:gocyclo // TODO: split into smaller helpers.

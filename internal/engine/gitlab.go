@@ -107,6 +107,45 @@ func (f *GitlabAssetFinder) Find() ([]string, error) {
 	return assets, nil
 }
 
+func listGitlabReleases(repo string, source config.Source) ([]Release, error) {
+	if !strings.Contains(repo, "/") || strings.HasPrefix(repo, "/") || strings.HasSuffix(repo, "/") {
+		return nil, fmt.Errorf("invalid argument (must be of the form namespace/project)")
+	}
+	endpoint := fmt.Sprintf("%s/projects/%s/releases?per_page=50", source.APIURL, url.PathEscape(repo))
+	resp, err := GetWithSource(endpoint, source)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitLab API: %s (URL: %s): %s", resp.Status, endpoint, strings.TrimSpace(string(body)))
+	}
+	var batch []GitlabRelease
+	if err := json.Unmarshal(body, &batch); err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	releases := make([]Release, 0, releaseListLimit)
+	for _, r := range batch {
+		if r.UpcomingRelease || r.ReleasedAt.After(now) {
+			continue
+		}
+		published := r.ReleasedAt
+		if published.IsZero() {
+			published = r.CreatedAt
+		}
+		releases = append(releases, Release{Name: r.Name, Tag: r.Tag, PublishedAt: published})
+		if len(releases) == releaseListLimit {
+			break
+		}
+	}
+	return releases, nil
+}
+
 // GitlabSourceFinder returns the source archive URL for a GitLab project tag.
 type GitlabSourceFinder struct {
 	Tool   string

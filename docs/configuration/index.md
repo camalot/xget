@@ -225,7 +225,9 @@ Source-profile `token_env` arrays have no global counterpart and are unaffected.
 ## Source profiles
 
 The built-in `github` and `gitlab` profiles work without configuration. Named
-profiles allow separate accounts, tokens, and self-hosted domains:
+profiles allow separate accounts, tokens, and self-hosted domains, and are required
+for Gitea and Forgejo servers. Profiles can be managed with
+[`xget sources`](../usage/commands/sources) or edited by hand:
 
 ```toml
 [sources.work]
@@ -236,7 +238,7 @@ token_env = ["WORK_GITHUB_TOKEN"]
 disable_token_warning = false
 ```
 
-Available keys are `type`, `host`, `api_url`, `token_env`, `token`, and
+Available keys are `type` (`github`, `gitlab`, or `gitea`), `host`, `api_url`, `token_env`, `token`, and
 `disable_token_warning`. Token environment variables are checked in order,
 followed by `token`; GitHub profiles then fall back to legacy
 `global.github_token`. Both token settings can use `@/path/to/file` to read the
@@ -248,6 +250,61 @@ Select profiles with `--provider`, repository `source`, or global `source`, in
 that order. GitLab supports nested project paths such as
 `group/subgroup/project`. Normal installs use GitLab release asset links;
 `--source` downloads a source archive and keeps its existing meaning.
+
+### Gitea and Forgejo
+
+[Gitea](https://about.gitea.com) and [Forgejo](https://forgejo.org) (a Gitea fork)
+share the same release API, so both use `type = "gitea"` (`forgejo` is accepted as an
+alias). Unlike GitHub and GitLab there is no public default host, so `host` or
+`api_url` is required. When only `host` is set, the API URL defaults to
+`https://HOST/api/v1`.
+
+```toml
+[sources.bit13]
+type = "gitea"
+host = "git.bit13.com"
+token = "@~/.config/xget/.bit13"
+```
+
+The equivalent YAML form:
+
+```yaml
+sources:
+  bit13:
+    type: gitea
+    host: git.bit13.com
+    token: '@~/.config/xget/.bit13'
+```
+
+Set `api_url` explicitly if the server is hosted under a sub-path, for example
+`api_url = "https://example.com/gitea/api/v1"`.
+
+Gitea and Forgejo profiles have **no default token environment variables**. Each
+instance runs on its own domain and a token for one instance is not valid on
+another, so a shared variable such as `GITEA_TOKEN` is deliberately not read. Give
+each profile its own credentials with `token` (a literal value or `@/path/to/file`)
+and/or `token_env` (the name of an environment variable of your choosing):
+
+```toml
+[sources.bit13]
+type = "gitea"
+host = "git.bit13.com"
+token_env = ["BIT13_TOKEN"]
+```
+
+The token is sent as `Authorization: token ...` and only to the profile's own
+host, never to other hosts reached through redirects. Tokens are optional for
+public repositories. Gitea repositories are `owner/repo` (no nested
+namespaces). `--pre-release` includes releases flagged as pre-releases; draft
+releases are always skipped. `--source` downloads the tag's `.tar.gz` archive.
+
+```bash
+xget sources validate bit13
+xget install bit13:camalot/workflow-test
+xget install camalot/workflow-test --provider bit13 --tag v1.0.0
+```
+
+### Shorthand
 
 As a shorthand, prefix the repository with a profile name:
 

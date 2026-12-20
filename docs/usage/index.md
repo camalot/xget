@@ -18,7 +18,7 @@ If a GitHub or GitLab repository is provided, xget will search the latest releas
 
 Use `@latest` or `--tag latest` to explicitly select the latest stable release. With `--pre-release`, `latest` selects the newest release regardless of whether it is stable or a prerelease.
 
-Use `xget list owner/repo` to show up to ten recent releases with their name, tag, and publication date. Add `--pre-release` to include prereleases. `xget list --installed` shows stored package metadata without making update requests; add `--check` to refresh the latest versions first.
+Use `xget list owner/repo` to show up to ten recent releases with their name, tag, and publication date. Add `--pre-release` to include prereleases. Use `PROFILE:owner/repo` or `--provider PROFILE` to list releases from GitLab, Gitea, or Forgejo, for example `xget list bit13:camalot/workflow-test`. `xget list --installed` shows stored package metadata without making update requests; add `--check` to refresh the latest versions first.
 
 Rows with a newer available version are yellow in `xget list --installed --check` and `xget upgrade`. Pass `--no-color` to either command for plain output.
 
@@ -67,7 +67,7 @@ form remains supported and runs the same installation command for backwards
 compatibility.
 
 ```text
-Download pre-built binaries from GitHub or GitLab releases
+Download pre-built binaries from GitHub, GitLab, or Gitea/Forgejo releases
 
 Usage:
   xget [TARGET] [flags]
@@ -78,9 +78,10 @@ Available Commands:
   completion  Generate the autocompletion script for the specified shell
   config      Get, set, and edit xget configuration values
   help        Help about any command
-  install     Download and install a pre-built binary from GitHub or GitLab releases
+  install     Download and install a pre-built binary from GitHub, GitLab, or Gitea/Forgejo releases
   list        List available or installed packages
   rate        Show GitHub API rate limiting information
+  sources     Manage release source profiles (GitHub, GitLab, Gitea/Forgejo)
   uninstall   Remove an installed package
   upgrade     List and apply available upgrades for installed packages
   version     Print the xget version
@@ -212,6 +213,23 @@ source archive instead of release assets.
 `xget install gitlab:gitlab-org/cli` is shorthand for
 `xget install gitlab-org/cli --provider gitlab`. The shorthand accepts any named
 source profile. A conflicting explicit `--provider` value is rejected.
+
+### Gitea and Forgejo
+
+Self-hosted [Gitea](https://about.gitea.com) and [Forgejo](https://forgejo.org)
+servers are supported through a `gitea` source profile. There is no default host, so
+define one first:
+
+```bash
+xget sources add --name bit13 --type gitea --host git.bit13.com --token '@~/.config/xget/.bit13'
+xget sources validate bit13
+xget install bit13:camalot/workflow-test
+xget install bit13:camalot/workflow-test@v1.0.0
+```
+
+The token is optional for public repositories. Gitea repositories are always
+`owner/repo`. See [`xget sources`](commands/sources) and
+[Source profiles](../configuration#source-profiles).
 
 You can also provide the token value by reading it from a file via `@/path/to/file`.
 
