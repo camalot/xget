@@ -1,4 +1,67 @@
 
+## [v2.9.0](https://github.com/camalot/xget/releases/tag/v2.9.0) - 2026-12-20
+
+### 🚀 FEATURES
+
+#### _GENERAL_
+
+- Added support for gitea and forgejo instances -[@camalot](https://github.com/camalot)
+
+- Added support for gitea and forgejo instances [#37](https://github.com/camalot/xget/pull/37) -[@camalot](https://github.com/camalot)
+
+
+### 🐛 BUG FIXES
+
+#### _GENERAL_
+
+- Chocolatey publish fix. had wrong file reference -[@camalot](https://github.com/camalot)
+
+
+### 💼 OTHER
+
+#### _GENERAL_
+
+- Merge branch 'main' of github.com:camalot/xget -[@camalot](https://github.com/camalot)
+
+- Main' of github.com:camalot/xget: -[@camalot](https://github.com/camalot)
+
+- Merge pull request  from camalot/gitea-forgejo[#37](https://github.com/camalot/xget/issues/37)  [#37](https://github.com/camalot/xget/pull/37) -[@camalot](https://github.com/camalot)
+
+
+### 📚 DOCUMENTATION
+
+#### _GENERAL_
+
+- docs: update changelog for v2.8.3 -[@camalot](https://github.com/camalot)
+
+
+## GitHub
+
+### 💛 Contributors
+
+
+- [@camalot](https://github.com/camalot) in
+[#37](https://github.com/camalot/xget/pull/37)
+
+## 📈 Commit Statistics
+
+
+- `7` commits contributed to the release.
+- `0` days have passed between the first and last commit.
+- `3` commits parsed as conventional.
+- `1` linked issue detected in commits.
+  - [#37](https://github.com/camalot/xget/issues/37) (referenced 1 time)
+
+
+![Statistics](https://quickchart.io/chart?c={type:'bar',data:{labels:['Commits','Contributors','Days%20Between%20Commits','Conventional%20Commits','Referenced%20Links','Days%20Since%20Last%20Release'],datasets:[{label:'Release',data:[7,1,0,3,1,0]}]}})
+
+
+
+---
+
+
+**Full Changelog**: https://github.com/camalot/xget/compare/v2.8.3...v2.9.0
+
 ## [v2.8.3](https://github.com/camalot/xget/releases/tag/v2.8.3) - 2026-12-20
 
 ### 🐛 BUG FIXES
