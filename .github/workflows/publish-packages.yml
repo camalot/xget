@@ -21,7 +21,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0 # goreleaser's changelog needs full history
@@ -34,12 +34,12 @@ jobs:
       - name: Use current .goreleaser.yaml
         run: git show "${GITHUB_SHA}:.goreleaser.yaml" > .goreleaser.yaml
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
       - uses: sigstore/cosign-installer@v4.1.4
 
-      - uses: camalot/xget-action@v1
+      - uses: camalot/xget-action@v1.4.2
         with:
           package: jgm/pandoc
           asset-filters: ".tar.gz"
@@ -47,9 +47,9 @@ jobs:
       - name: Generate man page
         run: pandoc docs/_man/xget.md -s -t man -o xget.1
 
-      - uses: anchore/sbom-action/download-syft@v0
+      - uses: anchore/sbom-action/download-syft@v0.24.4
 
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: xget-bot-token
         with:
           client-id: ${{ vars.XGET_APP_CLIENT_ID }}
@@ -62,7 +62,7 @@ jobs:
             scoop
           permission-contents: write
 
-      - uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@v7.3.0
         id: goreleaser
         with:
           distribution: goreleaser
@@ -83,7 +83,7 @@ jobs:
       contents: read
     needs:
       - publish
-    uses: ./.github/workflows/publish-chocolatey.yml
+    uses: $/.github/workflows/publish-chocolatey.yml
     with:
       tag: ${{ inputs.tag }}
     secrets: inherit

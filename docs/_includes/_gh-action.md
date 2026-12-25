@@ -6,7 +6,7 @@ to install `xget` (with binary caching) and run it in a single step:
 
 ``` yaml
 - name: Install a tool with xget
-  uses: camalot/xget-action@v1
+  uses: camalot/xget-action@v1.4.2
   with:
     package: junegunn/fzf
 ```
@@ -14,7 +14,7 @@ to install `xget` (with binary caching) and run it in a single step:
 You can also use the action to just install `xget` on the GitHub Actions runner without installing any packages. You can then use `xget` in subsequent steps to install other tools as needed.
 
 ``` yaml
-- uses: camalot/xget-action@v1
+- uses: camalot/xget-action@v1.4.2
 - shell: bash
   run: |
     xget install eza-community/eza --to ~/.local/bin

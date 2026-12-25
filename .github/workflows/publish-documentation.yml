@@ -12,12 +12,12 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Dr. Jekyll Build
-        uses: camalot/actions/docs/drjekyll@v1
+        uses: camalot/actions/docs/drjekyll@v1.9.1
         with:
           input_dir: ./docs
           output_dir: ./_site

@@ -26,14 +26,14 @@ runs:
   steps:
     - name: Download and verify release archive
       id: download
-      uses: ./.github/actions/release-archives
+      uses: $/.github/actions/release-archives
       with:
         version: ${{ inputs.version }}
         architecture: ${{ inputs.architecture }}
         token: ${{ inputs.token }}
         path: ${{ runner.temp }}/rpm
         artifact: ${{ inputs.artifact }}
-    - uses: docker/setup-qemu-action@v3
+    - uses: docker/setup-qemu-action@v4.4.0
       with:
         platforms: all
     - name: Build and verify RPM package
@@ -88,7 +88,7 @@ runs:
         ARCHIVE: ${{ steps.download.outputs.archive }}
         SHA256: ${{ steps.download.outputs.sha256 }}
         WORKDIR: ${{ steps.download.outputs.path }}
-    - uses: ./.github/actions/publish-package
+    - uses: $/.github/actions/publish-package
       with:
         package: ${{ steps.build.outputs.package }}
         version: ${{ inputs.version }}

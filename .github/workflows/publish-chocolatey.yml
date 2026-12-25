@@ -35,7 +35,7 @@ jobs:
     # choco pack requires the Chocolatey CLI, which is only preinstalled on windows runners
     runs-on: windows-latest
     steps:
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: xget-bot-token
         with:
           client-id: ${{ vars.XGET_APP_CLIENT_ID }}
@@ -49,7 +49,7 @@ jobs:
 
       # deliberately not checked out at inputs.tag: the package only needs
       # today's packaging/action definition, not that tag's source tree
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
@@ -79,7 +79,7 @@ jobs:
           VERSION: ${{ steps.plain_version.outputs.version }}
 
       - name: Pack and push Chocolatey package
-        uses: ./.github/actions/chocolatey
+        uses: $/.github/actions/chocolatey
         with:
           token: ${{ steps.xget-bot-token.outputs.token }}
           version: ${{ steps.plain_version.outputs.version }}

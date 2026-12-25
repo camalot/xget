@@ -75,7 +75,7 @@ runs:
 
     - name: Download the release archives from the workflow artifact
       if: inputs.artifact != ''
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@v8.0.2
       with:
         name: ${{ inputs.artifact }}
         path: ${{ inputs.path }}

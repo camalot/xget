@@ -39,11 +39,11 @@ jobs:
     outputs:
       matrix: ${{ steps.platforms.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - id: platforms
-        uses: ./.github/actions/package-platforms
+        uses: $/.github/actions/package-platforms
         with:
           format: rpm
 
@@ -59,20 +59,20 @@ jobs:
       attestations: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Verify release assets exist
         id: verify-release-asset
-        uses: ./.github/actions/verify-release-asset
+        uses: $/.github/actions/verify-release-asset
         with:
           token: ${{ github.token }}
           tag: ${{ inputs.tag }}
           platform: linux
           architecture: ${{ matrix.platform.release }}
       - name: Build, verify, attest, and publish the RPM packages
-        uses: ./.github/actions/rpm
+        uses: $/.github/actions/rpm
         with:
           version: ${{ steps.verify-release-asset.outputs.version }}
           architecture: ${{ matrix.platform.release }}

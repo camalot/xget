@@ -14,7 +14,7 @@ to install `xget` (with binary caching) and run it in a single step:
 
 ``` yaml
 - name: Install a tool with xget
-  uses: camalot/xget-action@v1
+  uses: camalot/xget-action@v1.4.2
   with:
     package: junegunn/fzf
 ```
@@ -23,7 +23,7 @@ Install xget only (without running it) by omitting the `package` input:
 
 ``` yaml
 - name: Setup xget
-  uses: camalot/xget-action@v1
+  uses: camalot/xget-action@v1.4.2
 
 - name: Install multiple tools
   shell: bash

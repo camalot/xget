@@ -21,12 +21,12 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for goreleaser's changelog generation
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
-      - uses: ./.github/actions/verify-sha256
+      - uses: $/.github/actions/verify-sha256
 
       - uses: crate-ci/typos@v1.53.0
         with:
@@ -40,14 +40,14 @@ jobs:
     needs:
       - verify
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for golangci-lint's changelog generation
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: latest
 
@@ -58,16 +58,19 @@ jobs:
     needs:
       - verify
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for govulncheck's changelog generation
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - run: go vet ./...
-      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
-      - run: govulncheck ./...
+      - shell: bash
+        run: go vet ./...
+      - shell: bash
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - shell: bash
+        run: govulncheck ./...
 
   # Windows carries the full suite (incl. //go:build windows-tagged
   # handler tests added in later phases); ubuntu-latest only exercises the
@@ -85,30 +88,30 @@ jobs:
     needs:
       - verify
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for coverage's changelog generation
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
       - run: go build ./...
       - run: go test ./... -coverprofile="coverage.out"
 
-      - uses: camalot/actions/smells/test/coverage@v1
+      - uses: camalot/actions/smells/test/coverage@v1.9.1
         if: always()
         with:
           title: ${{ matrix.os }}
 
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage.out
           flags: ${{ matrix.os }}
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-${{ matrix.os }}
           path: coverage.out
@@ -123,22 +126,22 @@ jobs:
       - vet-and-vuln
       - lint
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for goreleaser's changelog generation
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
       # - name: Install pandoc
       #   run: sudo apt-get update && sudo apt-get install -y pandoc
-      - uses: camalot/xget-action@v1
+      - uses: camalot/xget-action@v1.4.2
         with:
           package: jgm/pandoc
           asset-filters: ".tar.gz"
       - name: Generate man page
         run: pandoc docs/_man/xget.md -s -t man -o xget.1
-      - uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@v7.3.0
         with:
           distribution: goreleaser
           version: latest

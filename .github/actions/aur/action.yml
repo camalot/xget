@@ -35,7 +35,7 @@ runs:
   steps:
     - name: Download and verify release archives
       id: download
-      uses: ./.github/actions/release-archives
+      uses: $/.github/actions/release-archives
       with:
         version: ${{ inputs.version }}
         token: ${{ inputs.token }}
@@ -101,7 +101,7 @@ runs:
       env:
         PKGBUILD_DIR: ${{ steps.render.outputs.pkgbuild_dir }}
         ARCH: ${{ steps.render.outputs.arch }}
-    - uses: ./.github/actions/publish-package
+    - uses: $/.github/actions/publish-package
       with:
         package: ${{ steps.build.outputs.package }}
         version: ${{ inputs.version }}

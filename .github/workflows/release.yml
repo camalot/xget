@@ -22,23 +22,23 @@ jobs:
       alpine: ${{ steps.alpine.outputs.matrix }}
       aur: ${{ steps.aur.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - id: debian
-        uses: ./.github/actions/package-platforms
+        uses: $/.github/actions/package-platforms
         with:
           format: debian
       - id: rpm
-        uses: ./.github/actions/package-platforms
+        uses: $/.github/actions/package-platforms
         with:
           format: rpm
       - id: alpine
-        uses: ./.github/actions/package-platforms
+        uses: $/.github/actions/package-platforms
         with:
           format: alpine
       - id: aur
-        uses: ./.github/actions/package-platforms
+        uses: $/.github/actions/package-platforms
         with:
           format: aur
 
@@ -47,17 +47,18 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for goreleaser's changelog generation
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
-      - uses: ./.github/actions/verify-sha256
+      - uses: $/.github/actions/verify-sha256
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
       - name: Verify release platform mappings
+        shell: bash
         run: go test ./scripts
 
 
@@ -79,14 +80,14 @@ jobs:
     needs:
       - verify
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # goreleaser's changelog needs full history
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Determine next version
         id: get
-        uses: camalot/actions/version/get@v1
+        uses: camalot/actions/version/get@v1.9.1
         with:
           default_version: v1.0.0
           fail_on_default: true
@@ -103,7 +104,7 @@ jobs:
       - verify
       - version
     steps:
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: xget-bot-token
         with:
           client-id: ${{ vars.XGET_APP_CLIENT_ID }}
@@ -116,12 +117,12 @@ jobs:
             scoop
           permission-contents: write
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # goreleaser's changelog needs full history
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
 
@@ -136,13 +137,13 @@ jobs:
 
       # - name: Install pandoc
       #   run: sudo apt-get update && sudo apt-get install -y pandoc
-      - uses: camalot/xget-action@v1
+      - uses: camalot/xget-action@v1.4.2
         with:
           token: ${{ steps.xget-bot-token.outputs.token }}
           package: jgm/pandoc
           asset-filters: ".tar.gz"
 
-      - uses: camalot/xget-action@v1
+      - uses: camalot/xget-action@v1.4.2
         with:
           token: ${{ steps.xget-bot-token.outputs.token }}
           package: orhun/git-cliff
@@ -193,7 +194,7 @@ jobs:
       - name: Generate man page
         run: pandoc docs/_man/xget.md -s -t man -o xget.1
 
-      - uses: anchore/sbom-action/download-syft@v0
+      - uses: anchore/sbom-action/download-syft@v0.24.4
       - uses: sigstore/cosign-installer@v4.1.4
 
       - name: Prepare GoReleaser arguments
@@ -219,7 +220,7 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry-run }}
 
-      - uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@v7.3.0
         id: goreleaser
         with:
           distribution: goreleaser
@@ -236,7 +237,7 @@ jobs:
 
       - name: Upload packaging manifests
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: packaging-manifests
           path: |
@@ -250,7 +251,7 @@ jobs:
       # aur/debian/alpine/rpm jobs as an artifact instead
       - name: Upload release archives
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: release-archives
           path: |
@@ -258,7 +259,7 @@ jobs:
             dist/checksums.txt
           if-no-files-found: error
 
-      - uses: actions/attest-build-provenance@v4
+      - uses: actions/attest-build-provenance@v4.2.2
         if: ${{ inputs.dry-run != true }}
         with:
           subject-path: "dist/*.zip,dist/*.tar.gz,dist/checksums.txt"
@@ -290,7 +291,7 @@ jobs:
       - version
       - release
     steps:
-      - uses: actions/create-github-app-token@v3.4.0
+      - uses: actions/create-github-app-token@v3.5.0
         id: xget-bot-token
         with:
           client-id: ${{ vars.XGET_APP_CLIENT_ID }}
@@ -301,12 +302,12 @@ jobs:
             scoop
           permission-contents: write
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Pack and push Chocolatey package
-        uses: ./.github/actions/chocolatey
+        uses: $/.github/actions/chocolatey
         with:
           token: ${{ steps.xget-bot-token.outputs.token }}
           # nupkg/nuspec versions can't have a "v" prefix, unlike the git tag
@@ -316,7 +317,7 @@ jobs:
 
       - name: Upload Chocolatey package
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: chocolatey-package
           path: dist/chocolatey/**
@@ -339,12 +340,12 @@ jobs:
       - release
       - platforms
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Render, build, attest, and publish the AUR package
-        uses: ./.github/actions/aur
+        uses: $/.github/actions/aur
         with:
           # AUR pkgver can't have a "v" prefix, unlike the git tag
           version: ${{ needs.version.outputs.ver_major_minor_patch }}
@@ -357,7 +358,7 @@ jobs:
 
       - name: Upload pacman packages
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: aur-packages-${{ matrix.platform.release }}
           path: ${{ runner.temp }}/aur/dist/*
@@ -380,13 +381,13 @@ jobs:
       - release
       - platforms
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Build, attest, and publish the Debian packages
         id: debian
-        uses: ./.github/actions/debian
+        uses: $/.github/actions/debian
         with:
           # deb versions can't have a "v" prefix, unlike the git tag
           version: ${{ needs.version.outputs.ver_major_minor_patch }}
@@ -396,7 +397,7 @@ jobs:
 
       - name: Upload Debian packages
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: debian-packages-${{ matrix.platform.release }}
           path: ${{ steps.debian.outputs.outdir }}/*
@@ -421,13 +422,13 @@ jobs:
       - release
       - platforms
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Build, verify, attest, and publish the Alpine packages
         id: alpine
-        uses: ./.github/actions/alpine
+        uses: $/.github/actions/alpine
         with:
           # apk pkgver can't have a "v" prefix, unlike the git tag
           version: ${{ needs.version.outputs.ver_major_minor_patch }}
@@ -439,7 +440,7 @@ jobs:
 
       - name: Upload Alpine packages
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: alpine-packages-${{ matrix.platform.release }}
           path: ${{ steps.alpine.outputs.outdir }}/*
@@ -462,13 +463,13 @@ jobs:
       - release
       - platforms
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Build, verify, attest, and publish the RPM packages
         id: rpm
-        uses: ./.github/actions/rpm
+        uses: $/.github/actions/rpm
         with:
           # rpm versions can't have a "v" prefix, unlike the git tag
           version: ${{ needs.version.outputs.ver_major_minor_patch }}
@@ -478,7 +479,7 @@ jobs:
 
       - name: Upload RPM packages
         if: ${{ inputs.dry-run == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: rpm-packages-${{ matrix.platform.release }}
           path: ${{ steps.rpm.outputs.outdir }}/*
@@ -495,12 +496,12 @@ jobs:
       - release
       - version
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Dr. Jekyll Build
-        uses: camalot/actions/docs/drjekyll@v1
+        uses: camalot/actions/docs/drjekyll@v1.9.1
         with:
           input_dir: ./docs
           output_dir: ./_site

@@ -38,7 +38,7 @@ runs:
   steps:
     - name: Download and verify release archive
       id: download
-      uses: ./.github/actions/release-archives
+      uses: $/.github/actions/release-archives
       with:
         version: ${{ inputs.version }}
         architecture: ${{ inputs.architecture }}
@@ -110,7 +110,7 @@ runs:
       env:
         WORKDIR: ${{ steps.render.outputs.workdir }}
         ARCH: ${{ steps.render.outputs.arch }}
-    - uses: ./.github/actions/publish-package
+    - uses: $/.github/actions/publish-package
       with:
         package: ${{ steps.collect.outputs.package }}
         version: ${{ inputs.version }}

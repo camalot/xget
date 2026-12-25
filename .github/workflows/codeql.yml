@@ -30,13 +30,13 @@ jobs:
           - language: go
             build-mode: autobuild
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0 # needed for codeql's changelog generation
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - uses: camalot/actions/smells/codeql@v1
+      - uses: camalot/actions/smells/codeql@v1.9.1
         with:
           language: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}

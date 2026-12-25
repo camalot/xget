@@ -59,7 +59,7 @@ runs:
         NUSPEC_PATH: .packages/chocolatey/xget.nuspec
         OUT_DIR: dist/chocolatey
 
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
       with:
         repository: 'camalot/scoop'
         path: 'scoop/'

@@ -27,7 +27,7 @@ runs:
         PACKAGE: ${{ inputs.package }}
     - name: Generate SPDX SBOM
       if: inputs.dry-run == 'false'
-      uses: anchore/sbom-action@v0
+      uses: anchore/sbom-action@v0.24.4
       with:
         file: ${{ inputs.package }}
         format: spdx-json
@@ -36,12 +36,12 @@ runs:
         upload-release-assets: false
     - name: Attest build provenance
       if: inputs.dry-run == 'false'
-      uses: actions/attest@v4
+      uses: actions/attest@v4.2.2
       with:
         subject-path: ${{ inputs.package }}
     - name: Attest SBOM
       if: inputs.dry-run == 'false'
-      uses: actions/attest@v4
+      uses: actions/attest@v4.2.2
       with:
         subject-path: ${{ inputs.package }}
         sbom-path: ${{ inputs.package }}.sbom.json

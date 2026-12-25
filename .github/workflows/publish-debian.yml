@@ -40,11 +40,11 @@ jobs:
     outputs:
       matrix: ${{ steps.platforms.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - id: platforms
-        uses: ./.github/actions/package-platforms
+        uses: $/.github/actions/package-platforms
         with:
           format: debian
 
@@ -64,13 +64,13 @@ jobs:
     steps:
       # deliberately not checked out at inputs.tag: the package only needs
       # today's packaging/action definition, not that tag's source tree
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false # avoid exposing GITHUB_TOKEN to submodules
 
       - name: Verify release assets exist
         id: verify-release-asset
-        uses: ./.github/actions/verify-release-asset
+        uses: $/.github/actions/verify-release-asset
         with:
           token: ${{ github.token }}
           tag: ${{ inputs.tag }}
@@ -78,7 +78,7 @@ jobs:
           architecture: ${{ matrix.platform.release }}
 
       - name: Build, attest, and publish the Debian packages
-        uses: ./.github/actions/debian
+        uses: $/.github/actions/debian
         with:
           version: ${{ steps.verify-release-asset.outputs.version }}
           architecture: ${{ matrix.platform.release }}
