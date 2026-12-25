@@ -138,7 +138,7 @@ func TestPackagingWorkflowPlatforms(t *testing.T) {
 				}
 				found := false
 				for _, step := range job.Steps {
-					if step.Uses == "./.github/actions/"+format {
+					if step.Uses == "$/.github/actions/"+format {
 						found = true
 						if step.With["architecture"] != "${{ matrix.platform.release }}" {
 							t.Errorf("%s action must receive matrix.platform.release", format)
