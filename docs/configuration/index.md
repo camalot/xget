@@ -95,6 +95,7 @@ xget zyedidia/micro --to ~/.local/bin/micro --sha256 --asset static --asset .tar
 | `disable_token_warning` | N/A | Disable warnings for plaintext tokens stored anywhere in the config. | `false` |
 | `config_merge` | N/A | Merge lower-priority files when this is the highest-priority config; see [loading and precedence](loading-and-precedence). | `true` |
 | `xget_update_check` | N/A | Check for a newer xget release (at most once per day, and on `xget upgrade` / `xget list --installed --check`) and print a notice when one is available. Does not affect `xget self-update`. | `true` |
+| `parallel` | `--parallel` / `--batch` | How many packages `xget upgrade` and `xget list --installed --check` process at once. Global section only. See [parallel checks and upgrades](../usage/upgrade#parallel-checks-and-upgrades). | `1` |
 | `all` | `--all` | Whether to extract all candidate files. | `false` |
 | `asset_filters` | `--asset` | Array of asset matchers. | `[]` |
 | `clobber_global.ignore` | `--clobber_global.ignore` | Replace inherited ignore values; set to `false` to merge. | `true` |

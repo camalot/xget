@@ -1,7 +1,11 @@
 // Package options defines the resolved install options.
 package options
 
-import "github.com/camalot/xget/internal/config"
+import (
+	"io"
+
+	"github.com/camalot/xget/internal/config"
+)
 
 // Flags holds the resolved options for a single install run.
 type Flags struct {
@@ -27,4 +31,7 @@ type Flags struct {
 	SourceConfig config.Source
 	// Untracked skips recording this run in the installed package store.
 	Untracked bool
+	// Log, when set, receives the run's messages in place of the terminal and
+	// disables the download progress bar, so parallel runs don't interleave.
+	Log io.Writer
 }

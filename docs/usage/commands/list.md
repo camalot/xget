@@ -30,6 +30,7 @@ combine it with `--check` to look up their latest versions.
 | `-h, --help` | Show list help. |
 | `--installed` | Show installed package metadata. |
 | `--no-color` | Disable colored output. |
+| `--parallel N`, `--batch N` | With `--installed --check`, check up to `N` packages at once. Defaults to `global.parallel`, otherwise `1`. |
 | `--pre-release` | Include prereleases when listing available releases. |
 | `--provider PROFILE` | Release source profile to use. Defaults to `github`. |
 | `--non-interactive` | Fail instead of prompting when input is required. Implied when stdin is not a terminal. |
@@ -45,6 +46,9 @@ xget list --installed
 
 # Check tracked packages for newer releases.
 xget list --installed --check --no-color
+
+# Check three packages at a time.
+xget list --installed --check --parallel 3
 
 # List a repository's releases including prereleases.
 xget list camalot/xget --pre-release

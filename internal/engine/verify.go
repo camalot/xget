@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/camalot/xget/internal/config"
@@ -79,13 +80,20 @@ func (s256 *Sha256Verifier) Verify(b []byte) error {
 }
 
 // Sha256Printer prints the SHA-256 of the data instead of verifying it.
-type Sha256Printer struct{}
+type Sha256Printer struct {
+	// Out receives the digest; nil means stdout.
+	Out io.Writer
+}
 
 // Verify prints the SHA-256 of b and always succeeds.
 func (s256 *Sha256Printer) Verify(b []byte) error {
 	sum := sha256.Sum256(b)
-	fmt.Printf("%x\n", sum)
-	return nil
+	out := s256.Out
+	if out == nil {
+		out = os.Stdout
+	}
+	_, err := fmt.Fprintf(out, "%x\n", sum)
+	return err
 }
 
 // Sha256AssetVerifier verifies data against a checksum downloaded from AssetURL.

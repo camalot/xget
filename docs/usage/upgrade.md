@@ -123,6 +123,37 @@ If a package is already current, xget reports it and exits successfully. During
 `--all`, a package that fails to upgrade is reported and the remaining packages
 are still attempted; xget exits with status `1` at the end.
 
+## Parallel checks and upgrades
+
+By default packages are checked and upgraded one at a time. `--parallel N`, or
+its alias `--batch N`, processes up to `N` at once:
+
+```bash
+xget upgrade --all --parallel 3
+xget list --installed --check --batch 3
+```
+
+To make it the default, set it in the `global` config section:
+
+```bash
+xget config set global parallel=3
+```
+
+The flag overrides the config value, and any value below `1` means `1`.
+
+With a value above `1`:
+
+- Each package's messages are printed together when its upgrade finishes, so
+  packages can finish in a different order than they started. Download progress
+  bars are not shown.
+- A package that needs you to choose an asset or file is set aside and upgraded
+  on its own after the others, so its download runs a second time. In
+  non-interactive mode it fails instead, as it does without `--parallel`.
+- Packages with `disable_ssl` set, and xget itself, are upgraded one at a time.
+- Requests reach the release provider faster. This does not change how many are
+  made, but a provider may throttle bursts; see
+  [GitHub rate limits](index#github-rate-limits).
+
 ## Packages installed to more than one location
 
 Each install location is tracked separately, so a package installed to both

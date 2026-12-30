@@ -35,6 +35,8 @@ type Global struct {
 	SourceType          string          `mapstructure:"source" toml:"source" yaml:"source"`
 	DisableTokenWarning bool            `mapstructure:"disable_token_warning" toml:"disable_token_warning" yaml:"disable_token_warning"`
 	XgetUpdateCheck     bool            `mapstructure:"xget_update_check" toml:"xget_update_check" yaml:"xget_update_check"`
+	// Parallel is how many packages are checked or upgraded at once.
+	Parallel int `mapstructure:"parallel" toml:"parallel" yaml:"parallel"`
 }
 
 // Repository holds per-repository overrides.
@@ -94,6 +96,7 @@ func Default() *Config {
 			UpgradeOnly:     false,
 			DisableSSL:      false,
 			XgetUpdateCheck: true,
+			Parallel:        1,
 		},
 		Repositories: map[string]Repository{},
 		Sources: map[string]Source{

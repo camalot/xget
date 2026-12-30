@@ -1131,7 +1131,7 @@ func TestUpgradeSubstitutesStoredTemplates(t *testing.T) {
 			pkg.Options.Asset = []string{"{{.OS}}_{{.Arch}}.zip"}
 			storePath := useTempInstalledStore(t, pkg)
 			calls := stubEngine(t, storePath, nil)
-			if err := applyUpgrade(config.Default(), storePath, pkg, "v1.1.0"); err != nil {
+			if err := applyUpgrade(config.Default(), storePath, pkg, "v1.1.0", nil); err != nil {
 				t.Fatal(err)
 			}
 			if len(*calls) != 1 {

@@ -110,11 +110,13 @@ header: xget Manual
 
 :    List and apply available upgrades for installed packages. With no arguments, the newest release of every installed package is looked up, the installed metadata store is refreshed, and packages with a newer release are listed in yellow. Pass `--no-color` for plain output. An upgrade is available only when the newest release is newer than the installed one; tags are compared as semantic versions, including prerelease ordering, falling back to a plain difference check for tags that are not semver-shaped. Packages installed from a direct URL or local file are skipped, since there is no release list to query. Pass a package to upgrade it, or `-a`/`--all` to upgrade everything that is not pinned. `PACKAGE` accepts the full name (`owner/repo`), the store key (`github:owner/repo`), or the bare repository name (`repo`). A package installed with a `tag` is pinned; it is listed separately, is never upgraded by `--all`, and must be named explicitly. Upgrading a pinned package re-pins it to the newer tag. The upgrade re-runs the download using options resolved from the `global` config section, then the matching `"owner/repo"` section, then the options stored at install time; `tag` and `upgrade_only` are never applied because either would prevent the newer release from being downloaded, and both are left untouched in the installed metadata store.
 
+  `--parallel=N`, or its alias `--batch=N`, checks and upgrades up to `N` packages at once. It defaults to the `global.parallel` setting, otherwise `1`, and values below `1` mean `1`. Above `1`, each package's messages are printed together when its upgrade finishes and no download progress bars are shown. A package that needs a selection is upgraded on its own after the others, downloading it a second time; in non-interactive mode it fails instead. Packages with `disable_ssl` set, and xget itself, are upgraded one at a time. Example: **`xget upgrade --all --parallel=3`**.
+
   A package tracked in more than one install location is listed once per location, and every out-of-date location is upgraded. `--to=DIR` restricts the upgrade to the copy installed in that tracked location; xget fails with **`package owner/repo is not installed to DIR`** when no record matches. `-t`, `--tag=` or the inline `PACKAGE@TAG` form installs that exact release instead of the newest one, which allows downgrading and reinstalling; the up-to-date check is skipped for an explicit tag, and `--tag` requires a package name. Example: **`xget upgrade jgm/pandoc@3.10 --to '~/.local/bin'`**.
 
   `xget list [TARGET]`
 
-:    Show up to ten recent releases for `TARGET`, including their name, tag, and publication date. Add `--pre-release` to include prereleases. With no `TARGET`, list the repositories defined in the configuration file. With `--installed`, show stored package metadata without checking for updates, including the last install or upgrade date. Add `--check` to refresh the latest available versions first; rows with a newer available version are yellow unless `--no-color` is set. A package tracked in more than one install location is shown once per location.
+:    Show up to ten recent releases for `TARGET`, including their name, tag, and publication date. Add `--pre-release` to include prereleases. With no `TARGET`, list the repositories defined in the configuration file. With `--installed`, show stored package metadata without checking for updates, including the last install or upgrade date. Add `--check` to refresh the latest available versions first; rows with a newer available version are yellow unless `--no-color` is set. A package tracked in more than one install location is shown once per location. With `--check`, `--parallel=N` or `--batch=N` checks up to `N` packages at once, defaulting to the `global.parallel` setting.
 
   `xget config <SUBCOMMAND>`
 
@@ -434,6 +436,10 @@ header: xget Manual
   `disable_token_warning`
 
 :    In the global section, disable warnings for every plaintext token stored in the config. In a source profile, disable the warning only for that profile.
+
+  `parallel`
+
+:    How many packages `xget upgrade` and `xget list --installed --check` process at once. Values below `1` mean `1`. Global section only. Defaults to `1`. The `--parallel` and `--batch` options override it.
 
   `xget_update_check`
 

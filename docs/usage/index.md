@@ -20,7 +20,7 @@ Use `@latest` or `--tag latest` to explicitly select the latest stable release. 
 
 Use `xget list owner/repo` to show up to ten recent releases with their name, tag, and publication date. Add `--pre-release` to include prereleases. Use `PROFILE:owner/repo` or `--provider PROFILE` to list releases from GitLab, Gitea, or Forgejo, for example `xget list bit13:camalot/workflow-test`. `xget list --installed` shows stored package metadata without making update requests; add `--check` to refresh the latest versions first.
 
-Rows with a newer available version are yellow in `xget list --installed --check` and `xget upgrade`. Pass `--no-color` to either command for plain output.
+Rows with a newer available version are yellow in `xget list --installed --check` and `xget upgrade`. Pass `--no-color` to either command for plain output. Both also accept `--parallel N` (alias `--batch N`) to work on several packages at once; see [parallel checks and upgrades](upgrade#parallel-checks-and-upgrades).
 
 ## Examples
 

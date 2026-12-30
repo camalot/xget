@@ -475,9 +475,10 @@ func NonInteractive() bool {
 	return runtimeNonInteractive
 }
 
-func userSelect(choices []interface{}) (int, error) {
+// userSelectTo lists choices on w before prompting on stderr.
+func userSelectTo(w io.Writer, choices []interface{}) (int, error) {
 	for i, c := range choices {
-		fmt.Fprintf(os.Stderr, "(%d) %v\n", i+1, c)
+		_, _ = fmt.Fprintf(w, "(%d) %v\n", i+1, c)
 	}
 	if runtimeNonInteractive {
 		return 0, ErrNonInteractive
@@ -688,8 +689,13 @@ func RefreshInstalledPackage(pkg installed.Package, opts options.Flags) (install
 func Run(target string, opts options.Flags) error {
 	SetDisableSSL(opts.DisableSSL)
 
+	var diagnostics io.Writer = os.Stderr
+	if opts.Log != nil {
+		diagnostics = opts.Log
+	}
+
 	if opts.DisableSSL {
-		fmt.Fprintln(os.Stderr, "warning: SSL verification is disabled")
+		_, _ = fmt.Fprintln(diagnostics, "warning: SSL verification is disabled")
 	}
 
 	if opts.Remove {
@@ -724,7 +730,7 @@ func Run(target string, opts options.Flags) error {
 	}
 	opts.Output = expandedOutput
 
-	var output io.Writer = os.Stderr
+	output := diagnostics
 	if opts.Quiet {
 		output = io.Discard
 	}
@@ -749,12 +755,12 @@ func Run(target string, opts options.Flags) error {
 
 	url, candidates, err := detector.Detect(assets)
 	if len(candidates) != 0 && err != nil {
-		fmt.Fprintf(os.Stderr, "%v: please select manually\n", err)
+		_, _ = fmt.Fprintf(diagnostics, "%v: please select manually\n", err)
 		choices := make([]interface{}, len(candidates))
 		for i := range candidates {
 			choices[i] = path.Base(candidates[i])
 		}
-		choice, err := userSelect(choices)
+		choice, err := userSelectTo(diagnostics, choices)
 		if err != nil {
 			return err
 		}
@@ -770,7 +776,7 @@ func Run(target string, opts options.Flags) error {
 	buf := &bytes.Buffer{}
 	err = DownloadWithSource(url, buf, func(size int64) *pb.ProgressBar {
 		var pbout io.Writer = os.Stderr
-		if opts.Quiet {
+		if opts.Quiet || opts.Log != nil {
 			pbout = io.Discard
 		}
 		return pb.NewOptions64(size,
@@ -812,6 +818,9 @@ func Run(target string, opts options.Flags) error {
 	if err != nil {
 		return err
 	}
+	if printer, ok := verifier.(*Sha256Printer); ok && opts.Log != nil {
+		printer.Out = opts.Log
+	}
 	if err = verifier.Verify(body); err != nil {
 		return err
 	}
@@ -828,13 +837,13 @@ func Run(target string, opts options.Flags) error {
 
 	bin, bins, err := extractor.Extract(body, opts.All)
 	if len(bins) != 0 && err != nil && !opts.All {
-		fmt.Fprintf(os.Stderr, "%v: please select manually\n", err)
+		_, _ = fmt.Fprintf(diagnostics, "%v: please select manually\n", err)
 		choices := make([]interface{}, len(bins)+1)
 		for i := range bins {
 			choices[i] = bins[i]
 		}
 		choices[len(bins)] = "all"
-		choice, err := userSelect(choices)
+		choice, err := userSelectTo(diagnostics, choices)
 		if err != nil {
 			return err
 		}

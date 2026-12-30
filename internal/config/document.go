@@ -32,6 +32,7 @@ const (
 	KindBool ValueKind = iota
 	KindString
 	KindStringSlice
+	KindInt
 )
 
 // Format identifies the on-disk serialization of a config document.
@@ -65,6 +66,8 @@ func buildKeys(v any) map[string]ValueKind {
 			keys[tag] = KindBool
 		case reflect.String:
 			keys[tag] = KindString
+		case reflect.Int:
+			keys[tag] = KindInt
 		case reflect.Slice:
 			if field.Type.Elem().Kind() == reflect.String {
 				keys[tag] = KindStringSlice
@@ -391,6 +394,12 @@ func parseScalar(kind ValueKind, key, value string) (any, error) {
 		parsed, err := strconv.ParseBool(strings.TrimSpace(value))
 		if err != nil {
 			return nil, fmt.Errorf("invalid boolean value %q for key %q", value, key)
+		}
+		return parsed, nil
+	case KindInt:
+		parsed, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil {
+			return nil, fmt.Errorf("invalid integer value %q for key %q", value, key)
 		}
 		return parsed, nil
 	default:

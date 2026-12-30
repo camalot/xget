@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/camalot/xget/internal/config"
@@ -26,6 +27,7 @@ type listFlags struct {
 	noColor    bool
 	config     string
 	provider   string
+	parallel   int
 }
 
 var listReleases = engine.ListSourceReleases
@@ -47,7 +49,7 @@ func newListCommand() *cobra.Command {
 				}
 			}
 			if f.installed {
-				return listInstalled(cmd, cfg, args, f.check, f.noColor)
+				return listInstalled(cmd, cfg, args, f.check, f.noColor, parallelism(cmd, cfg, f.parallel))
 			}
 			if len(args) == 0 {
 				return listConfigured(cmd, cfg)
@@ -75,6 +77,7 @@ func newListCommand() *cobra.Command {
 	cmd.Flags().StringVar(&f.provider, "provider", "", "release source profile to use (default github)")
 	cmd.Flags().BoolVar(&f.noColor, "no-color", false, "disable colored output")
 	cmd.Flags().StringVarP(&f.config, "config", "c", "", "path to the config file to use")
+	addParallelFlag(cmd, &f.parallel)
 	return cmd
 }
 
@@ -99,7 +102,7 @@ func listConfigured(cmd *cobra.Command, cfg *config.Config) error {
 	return nil
 }
 
-func listInstalled(cmd *cobra.Command, cfg *config.Config, args []string, check, noColor bool) error {
+func listInstalled(cmd *cobra.Command, cfg *config.Config, args []string, check, noColor bool, limit int) error {
 	storePath, err := installed.DefaultPath()
 	if err != nil {
 		return err
@@ -109,7 +112,7 @@ func listInstalled(cmd *cobra.Command, cfg *config.Config, args []string, check,
 		return err
 	}
 	if check {
-		if err := refreshInstalledStore(storePath, store, cfg); err != nil {
+		if err := refreshInstalledStore(storePath, store, cfg, limit); err != nil {
 			return err
 		}
 	}
@@ -132,33 +135,54 @@ func listInstalled(cmd *cobra.Command, cfg *config.Config, args []string, check,
 	return nil
 }
 
-func refreshInstalledStore(storePath string, store *installed.Store, cfg *config.Config) error {
-	changed := false
+// refreshInstalledStore looks up the latest release of every tracked package,
+// at most limit at a time. Nothing is saved if any lookup fails.
+func refreshInstalledStore(storePath string, store *installed.Store, cfg *config.Config, limit int) error {
 	keys := make([]string, 0, len(store.Packages))
 	for key := range store.Packages {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
 
+	type record struct {
+		key   string
+		index int
+		pkg   installed.Package
+	}
+	records := []record{}
+	for _, key := range keys {
+		for index, pkg := range store.Packages[key] {
+			records = append(records, record{key, index, pkg})
+		}
+	}
+
 	prog := newProgress()
 	defer prog.Stop()
 
-	for _, key := range keys {
-		records := store.Packages[key]
-		for index, pkg := range records {
-			prog.Update(checkingMessage(pkg.Name))
-			opts, err := resolveInstalledOptions(cfg, pkg)
-			if err != nil {
-				return err
-			}
-			refreshed, err := refreshPackage(pkg, opts)
-			if err != nil {
-				return err
-			}
-			if !refreshed.RefreshedAt.Equal(pkg.RefreshedAt) || refreshed.CurrentTag != pkg.CurrentTag {
-				store.Packages[key][index] = refreshed
-				changed = true
-			}
+	var progMu sync.Mutex
+	refreshed := make([]installed.Package, len(records))
+	err := forEachLimit(len(records), limit, func(position int) error {
+		pkg := records[position].pkg
+		progMu.Lock()
+		prog.Update(checkingMessage(pkg.Name))
+		progMu.Unlock()
+		opts, err := resolveInstalledOptions(cfg, pkg)
+		if err != nil {
+			return err
+		}
+		refreshed[position], err = refreshPackage(pkg, opts)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+
+	changed := false
+	for position, item := range records {
+		latest := refreshed[position]
+		if !latest.RefreshedAt.Equal(item.pkg.RefreshedAt) || latest.CurrentTag != item.pkg.CurrentTag {
+			store.Packages[item.key][item.index] = latest
+			changed = true
 		}
 	}
 	if !changed {

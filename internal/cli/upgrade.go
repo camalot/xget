@@ -1,9 +1,13 @@
 package cli
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
+	"sync"
 
 	"github.com/camalot/xget/internal/config"
 	"github.com/camalot/xget/internal/engine"
@@ -21,11 +25,12 @@ var (
 )
 
 type upgradeFlags struct {
-	all     bool
-	noColor bool
-	config  string
-	to      string
-	tag     string
+	all      bool
+	noColor  bool
+	config   string
+	to       string
+	tag      string
+	parallel int
 }
 
 type upgradeCandidate struct {
@@ -68,7 +73,8 @@ func newUpgradeCommand() *cobra.Command {
 			if f.tag != "" {
 				return fmt.Errorf("--tag requires a package name")
 			}
-			if err := refreshInstalledStore(storePath, store, cfg); err != nil {
+			limit := parallelism(cmd, cfg, f.parallel)
+			if err := refreshInstalledStore(storePath, store, cfg, limit); err != nil {
 				return err
 			}
 
@@ -82,7 +88,7 @@ func newUpgradeCommand() *cobra.Command {
 				pinned = candidatesAtLocation(pinned, location)
 			}
 			if f.all {
-				return upgradeAll(cmd, cfg, storePath, upgradable, pinned, !f.noColor)
+				return upgradeAll(cmd, cfg, storePath, upgradable, pinned, !f.noColor, limit)
 			}
 			printUpgradeReport(cmd, upgradable, pinned, !f.noColor)
 			return nil
@@ -94,6 +100,7 @@ func newUpgradeCommand() *cobra.Command {
 	cmd.Flags().StringVar(&f.to, "to", "", "only upgrade the copy installed to this tracked location")
 	cmd.Flags().StringVarP(&f.tag, "tag", "t", "", "install this tag instead of the latest release; allows downgrades")
 	cmd.Flags().StringVarP(&f.config, "config", "c", "", "path to the config file to use")
+	addParallelFlag(cmd, &f.parallel)
 	return cmd
 }
 
@@ -242,7 +249,7 @@ func printUpgradeTable(out io.Writer, candidates []upgradeCandidate, colorUpgrad
 	printTableWithRowColors(out, []string{"Name", "Version", "Available", "Location", "Source"}, rows, coloredRows)
 }
 
-func upgradeAll(cmd *cobra.Command, cfg *config.Config, storePath string, upgradable, pinned []upgradeCandidate, colorUpgrades bool) error {
+func upgradeAll(cmd *cobra.Command, cfg *config.Config, storePath string, upgradable, pinned []upgradeCandidate, colorUpgrades bool, limit int) error {
 	out := cmd.OutOrStdout()
 
 	if len(upgradable) == 0 {
@@ -253,15 +260,7 @@ func upgradeAll(cmd *cobra.Command, cfg *config.Config, storePath string, upgrad
 		_, _ = fmt.Fprintln(out, "No packages can be upgraded automatically.")
 	}
 
-	failures := []string{}
-	for _, candidate := range upgradable {
-		location := displayLocation(installedLocation(candidate.pkg))
-		_, _ = fmt.Fprintf(out, "Upgrading %s from %s to %s in %s\n", candidate.pkg.Name, candidate.pkg.InstalledTag, candidate.pkg.CurrentTag, location)
-		if err := applyUpgrade(cfg, storePath, candidate.pkg, candidate.pkg.CurrentTag); err != nil {
-			_, _ = fmt.Fprintf(out, "failed to upgrade %s: %v\n", candidate.pkg.Name, err)
-			failures = append(failures, candidate.pkg.Name)
-		}
-	}
+	failures := runUpgrades(cmd, cfg, storePath, upgradable, limit)
 
 	if len(pinned) > 0 {
 		if len(upgradable) > 0 {
@@ -275,6 +274,96 @@ func upgradeAll(cmd *cobra.Command, cfg *config.Config, storePath string, upgrad
 		return fmt.Errorf("failed to upgrade: %s", strings.Join(failures, ", "))
 	}
 	return nil
+}
+
+// runUpgrades applies every candidate, at most limit at a time, and returns the
+// names that failed in candidate order.
+//
+// Candidates that cannot safely share the process run one at a time after the
+// others, as does any candidate that turns out to need a selection from the
+// user, so prompts never overlap other output.
+func runUpgrades(cmd *cobra.Command, cfg *config.Config, storePath string, candidates []upgradeCandidate, limit int) []string {
+	out := cmd.OutOrStdout()
+	failed := make([]bool, len(candidates))
+
+	var concurrent, serial []int
+	for index, candidate := range candidates {
+		if limit > 1 && !requiresExclusiveUpgrade(cfg, candidate.pkg) {
+			concurrent = append(concurrent, index)
+		} else {
+			serial = append(serial, index)
+		}
+	}
+
+	announce := func(pkg installed.Package) {
+		_, _ = fmt.Fprintf(out, "Upgrading %s from %s to %s in %s\n", pkg.Name, pkg.InstalledTag, pkg.CurrentTag, displayLocation(installedLocation(pkg)))
+	}
+	report := func(index int, err error) {
+		name := candidates[index].pkg.Name
+		_, _ = fmt.Fprintf(out, "failed to upgrade %s: %v\n", name, err)
+		failed[index] = true
+	}
+
+	if len(concurrent) > 0 {
+		wasNonInteractive := engine.NonInteractive()
+		engine.SetNonInteractive(true)
+		var mu sync.Mutex
+		// Failures are recorded per candidate, so the pool itself never stops early.
+		_ = forEachLimit(len(concurrent), limit, func(position int) error {
+			index := concurrent[position]
+			pkg := candidates[index].pkg
+			mu.Lock()
+			announce(pkg)
+			mu.Unlock()
+
+			log := &bytes.Buffer{}
+			err := applyUpgrade(cfg, storePath, pkg, pkg.CurrentTag, log)
+
+			mu.Lock()
+			defer mu.Unlock()
+			if errors.Is(err, engine.ErrNonInteractive) && !wasNonInteractive {
+				_, _ = fmt.Fprintf(out, "%s needs a selection; it will be upgraded after the others\n", pkg.Name)
+				serial = append(serial, index)
+				return nil
+			}
+			_, _ = cmd.ErrOrStderr().Write(log.Bytes())
+			if err != nil {
+				report(index, err)
+				return nil
+			}
+			_, _ = fmt.Fprintf(out, "Upgraded %s to %s\n", pkg.Name, pkg.CurrentTag)
+			return nil
+		})
+		engine.SetNonInteractive(wasNonInteractive)
+	}
+
+	sort.Ints(serial)
+	for _, index := range serial {
+		pkg := candidates[index].pkg
+		announce(pkg)
+		if err := applyUpgrade(cfg, storePath, pkg, pkg.CurrentTag, nil); err != nil {
+			report(index, err)
+		}
+	}
+
+	failures := []string{}
+	for index, candidate := range candidates {
+		if failed[index] {
+			failures = append(failures, candidate.pkg.Name)
+		}
+	}
+	return failures
+}
+
+// requiresExclusiveUpgrade reports whether pkg must not be upgraded alongside
+// others: disable_ssl is process-wide in the engine, and upgrading xget
+// replaces the running executable.
+func requiresExclusiveUpgrade(cfg *config.Config, pkg installed.Package) bool {
+	if strings.EqualFold(pkg.Name, xgetRepo) {
+		return true
+	}
+	opts, err := resolveInstalledOptions(cfg, pkg)
+	return err == nil && opts.DisableSSL
 }
 
 // upgradeNamed upgrades every tracked location of a package, or only the one
@@ -305,7 +394,7 @@ func upgradeNamed(cmd *cobra.Command, f *upgradeFlags, cfg *config.Config, store
 	if tag != "" {
 		for _, pkg := range matches {
 			_, _ = fmt.Fprintf(out, "Installing %s %s in %s\n", pkg.Name, tag, displayLocation(installedLocation(pkg)))
-			if err := applyUpgrade(cfg, storePath, pkg, tag); err != nil {
+			if err := applyUpgrade(cfg, storePath, pkg, tag, nil); err != nil {
 				return err
 			}
 		}
@@ -323,7 +412,7 @@ func upgradeNamed(cmd *cobra.Command, f *upgradeFlags, cfg *config.Config, store
 			continue
 		}
 		_, _ = fmt.Fprintf(out, "Upgrading %s from %s to %s in %s\n", pkg.Name, pkg.InstalledTag, pkg.CurrentTag, displayLocation(installedLocation(pkg)))
-		if err := applyUpgrade(cfg, storePath, pkg, pkg.CurrentTag); err != nil {
+		if err := applyUpgrade(cfg, storePath, pkg, pkg.CurrentTag, nil); err != nil {
 			return err
 		}
 		upgraded++
@@ -420,12 +509,15 @@ func resolveInstalledOptions(cfg *config.Config, pkg installed.Package) (options
 	return opts, nil
 }
 
-func applyUpgrade(cfg *config.Config, storePath string, pkg installed.Package, tag string) error {
+// applyUpgrade installs tag over pkg. A nil log leaves the engine writing to
+// the terminal.
+func applyUpgrade(cfg *config.Config, storePath string, pkg installed.Package, tag string, log io.Writer) error {
 	opts, err := resolveInstalledOptions(cfg, pkg)
 	if err != nil {
 		return err
 	}
 	opts.Tag = tag
+	opts.Log = log
 	if err := runEngine(pkg.Name, opts); err != nil {
 		return err
 	}
@@ -436,19 +528,17 @@ func applyUpgrade(cfg *config.Config, storePath string, pkg installed.Package, t
 // which the upgrade run would otherwise overwrite with its own synthesized
 // flags. A pinned package stays pinned, now to the newer tag.
 func restoreStoredOptions(storePath string, pkg installed.Package) error {
-	store, err := installed.Load(storePath)
-	if err != nil {
-		return err
-	}
-	current, ok := store.Find(pkg.Key(), installedLocation(pkg))
-	if !ok {
-		return nil
-	}
-	restored := pkg.Options
-	if restored.Tag != "" {
-		restored.Tag = current.InstalledTag
-	}
-	current.Options = restored
-	store.Set(current)
-	return installed.Save(storePath, store)
+	return installed.Update(storePath, func(store *installed.Store) bool {
+		current, ok := store.Find(pkg.Key(), installedLocation(pkg))
+		if !ok {
+			return false
+		}
+		restored := pkg.Options
+		if restored.Tag != "" {
+			restored.Tag = current.InstalledTag
+		}
+		current.Options = restored
+		store.Set(current)
+		return true
+	})
 }

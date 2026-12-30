@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/camalot/xget/internal/home"
@@ -225,14 +226,30 @@ func (s *Store) MarshalYAML() (interface{}, error) {
 	return root, nil
 }
 
-// Upsert loads the store at path, sets pkg, and saves it.
-func Upsert(path string, pkg Package) error {
+// updateMu serializes Update so concurrent installs don't drop each other's records.
+var updateMu sync.Mutex
+
+// Update loads the store at path, applies change, and saves the store if change
+// reports a modification. Concurrent calls within the process are serialized.
+func Update(path string, change func(*Store) bool) error {
+	updateMu.Lock()
+	defer updateMu.Unlock()
 	store, err := Load(path)
 	if err != nil {
 		return err
 	}
-	store.Set(pkg)
+	if !change(store) {
+		return nil
+	}
 	return Save(path, store)
+}
+
+// Upsert loads the store at path, sets pkg, and saves it.
+func Upsert(path string, pkg Package) error {
+	return Update(path, func(store *Store) bool {
+		store.Set(pkg)
+		return true
+	})
 }
 
 // Set replaces the record tracked for the package's install location, adding a

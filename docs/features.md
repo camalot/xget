@@ -47,6 +47,8 @@ configuration files keep working, so switching is usually a matter of replacing
   `--check` refreshes the latest available versions first.
 - `xget upgrade` reports and applies available upgrades, including `--all`, pinned
   tags, and per-location upgrades.
+- Update checks and upgrades can run in parallel with `--parallel` / `--batch`
+  or `global.parallel`.
 - `xget self-update` updates xget itself.
 - `xget uninstall` removes tracked files and the matching record.
 - `--untracked` opts a single install out of the store.

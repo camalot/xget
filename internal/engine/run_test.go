@@ -454,7 +454,7 @@ func TestUserSelectNonInteractivePrintsChoicesBeforeError(t *testing.T) {
 	origStderr := os.Stderr
 	os.Stderr = w
 
-	_, selErr := userSelect([]interface{}{"a", "b", "c"})
+	_, selErr := userSelectTo(os.Stderr, []interface{}{"a", "b", "c"})
 
 	_ = w.Close()
 	os.Stderr = origStderr
