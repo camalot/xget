@@ -32,6 +32,8 @@ cover
 coverage.out.partial
 
 *windows_*.syso
+# global gitignores often exclude *.manifest; goreleaser needs this one
+!winres/xget.manifest
 
 .codeql/
 .task/

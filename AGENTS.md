@@ -41,7 +41,7 @@ scripts/                generate-install-sha256.sh (regenerates install/*.sha256
 docs/                   Jekyll documentation site (published via GitHub Pages)
 docs/_man/xget.md       Source for the man page (pandoc -> xget.1)
 docs/_plans/            Design notes for in-progress/planned features
-winres/                 Windows resource metadata (icon/version info, via go-winres tool)
+winres/                 Windows resource metadata (icon/version info, via goversioninfo tool)
 .github/actions/        Composite actions used by release/publish workflows (packaging, verification)
 ```
 

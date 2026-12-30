@@ -33,7 +33,8 @@ builds:
       - -X github.com/camalot/xget/internal/cli.date={{.Date}}
     hooks:
       pre:
-        - go tool go-winres make --in winres/winres.json --arch={{ .Arch }} --product-version={{ .Version }} --file-version={{ .Version }} --out ./cmd/xget/rsrc
+        # -64/-arm are explicit because goversioninfo otherwise picks the host arch.
+        - go tool goversioninfo -64 -arm={{ eq .Arch "arm64" }} -propagate-ver-strings -file-version={{ .Version }} -product-version={{ .Version }} -icon=winres/xget.ico -manifest=winres/xget.manifest -o cmd/xget/rsrc_windows_{{ .Arch }}.syso winres/versioninfo.json
 
       post:
         # Per-arch, NOT a 'rsrc_*.syso' glob: goreleaser builds the amd64 and
