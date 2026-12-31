@@ -260,7 +260,7 @@ body = """
 {% endif -%}
 {#- STATISTICS END -#}
 
-{%- if version %}
+{%- if version and previous.version %}
   {{ self::full_changelog_url() }}
 {% endif -%}
 
