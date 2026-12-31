@@ -174,12 +174,12 @@ dependencies:
             - 'peter-evans/find-comment@v4'
     'camalot/drjekyll-action@v1':
         ref: 'v1'
-        commit: 'sha1-fa6d92dcdb32275f5a7f79ae8f6a8aee2c2f34a2'
+        commit: 'sha1-6927a75dba2c9e90869984536396fbc01cb56300'
         owner_id: 171452
         repo_id: 1235102588
     'camalot/xget-action@v1':
         ref: 'v1'
-        commit: 'sha1-a16ea2e0fc8c55744f7459b3a8542f1bb4e6aa54'
+        commit: 'sha1-05de5037d90a7b66253a7df512e3cbd39efde633'
         owner_id: 171452
         repo_id: 1355366832
     'camalot/xget-action@v1.4.2':
@@ -233,12 +233,12 @@ dependencies:
         repo_id: 261159912
     'peter-evans/create-or-update-comment@v5':
         ref: 'v5'
-        commit: 'sha1-e8674b075228eee787fea43ef493e45ece1004c9'
+        commit: 'sha1-e9ce7558a3004160b6faead2e02f5b034f67f4ce'
         owner_id: 18365890
         repo_id: 223708643
     'peter-evans/find-comment@v4':
         ref: 'v4'
-        commit: 'sha1-b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad'
+        commit: 'sha1-7bb51b3866e660a7eb06e08a0cf7d91463c82b67'
         owner_id: 18365890
         repo_id: 256447541
     'sigstore/cosign-installer@v4.1.4':
